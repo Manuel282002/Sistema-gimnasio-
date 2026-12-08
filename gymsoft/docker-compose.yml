@@ -1,0 +1,33 @@
+services:
+  web:
+    build: .
+    ports:
+      - "${APP_PORT}:80"
+    env_file:
+      - .env
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.0
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_DATABASE: ${GYMSOFT_DB_NAME}
+      MYSQL_USER: ${GYMSOFT_DB_USER}
+      MYSQL_PASSWORD: ${GYMSOFT_DB_PASS}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASS}
+    volumes:
+      - datos_gym:/var/lib/mysql
+      - ./database/gymsoft.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASS}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  datos_gym:
